@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>OMR Optik Form Okuyucu</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-title">
+        <span class="badge-icon">📋</span>
+        <div>
+          <h1>OMR Optik Form Okuyucu</h1>
+          <p class="subtitle">25 soru · 5 seçenek · 9 haneli öğrenci numarası</p>
+        </div>
+      </div>
+      <a href="form.html" target="_blank" class="btn btn-print-top">
+        🖨️ Optik form sayfasını aç / yazdır
+      </a>
+    </header>
+
+    <main id="desktop-view" class="desktop-only-box hidden">
+      <div class="warning-card">
+        <h2>Masaüstü Tarayıcı Algılandı</h2>
+        <p class="desktop-msg">Diğer işlemlerin yapılabilmesi için uygulamanın mobil cihazdan açılması gerekir.</p>
+        <a href="form.html" target="_blank" class="btn btn-primary">🖨️ Optik Formu Aç ve Yazdır</a>
+      </div>
+    </main>
+
+    <main id="mobile-view" class="hidden">
+      <section class="verification-box">
+        <label class="checkbox-label">
+          <input type="checkbox" id="threeStepCheck" checked />
+          <span class="checkmark"></span>
+          <strong>ÜÇ AŞAMALI DOĞRULAMA</strong>
+        </label>
+        <p class="help-text">
+          Etkinleştirildiğinde cevap anahtarı ve her öğrenci formu art arda üç kez aynı sonuç alınana kadar okutulur.
+        </p>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="tab-key">🔑 Anahtar</button>
+        <button class="tab-btn" data-tab="tab-scan">📷 Öğrenci Tara</button>
+        <button class="tab-btn" data-tab="tab-results">📊 Sonuçlar</button>
+      </nav>
+
+      <section id="camera-section" class="card">
+        <div id="tab-info-text" class="info-banner"></div>
+
+        <div class="camera-wrapper">
+          <video id="video" playsinline autoplay muted></video>
+          <canvas id="overlayCanvas"></canvas>
+          <canvas id="processCanvas" class="hidden"></canvas>
+          <canvas id="warpedCanvas" class="hidden"></canvas>
+
+          <div id="stepBadge" class="step-badge hidden">
+            <span class="tick">✔</span> <span id="stepText">1/3</span>
+          </div>
+
+          <div id="orientationBanner" class="orientation-banner hidden">
+            ⚠️ Formun ÜST KENARI kameranın SOLUNA bakacak şekilde çevirin!
+          </div>
+        </div>
+
+        <div id="statusLine" class="status-line">Kamera bekleniyor...</div>
+
+        <div class="camera-controls">
+          <button id="btnToggleCamera" class="btn btn-primary">📷 Kamerayı aç</button>
+          <button id="btnTorch" class="btn btn-secondary">🔦 Feneri aç</button>
+        </div>
+      </section>
+
+      <section id="tab-key" class="tab-content active">
+        <div id="keySummaryBox" class="card hidden">
+          <div class="key-header">
+            <span class="badge-success">✔ Cevap anahtarı kayıtlı. Öğrenci formları okutulabilir.</span>
+          </div>
+          <div id="keyGrid" class="answer-grid"></div>
+          <button id="btnDeleteKey" class="btn btn-danger full-width">
+            🔄 Cevap anahtarını sil ve yeniden okut
+          </button>
+        </div>
+      </section>
+
+      <section id="tab-scan" class="tab-content">
+        <div id="manualNameBox" class="card hidden">
+          <label for="manualStudentName">Ad Soyad (Kayıtlı numara bulunamadı, elle giriniz):</label>
+          <div class="inline-form">
+            <input type="text" id="manualStudentName" placeholder="Öğrencinin adı soyadı" />
+            <button id="btnSaveManualName" class="btn btn-primary">Kaydet</button>
+          </div>
+        </div>
+
+        <div id="lastScanCard" class="card hidden">
+          <div id="scanResultSummary" class="result-summary"></div>
+          <div class="legend">
+            <span class="dot green"></span> Doğru
+            <span class="dot red"></span> Yanlış
+            <span class="dot blue"></span> Boş
+            <span class="dot yellow"></span> Mükerrer
+          </div>
+          <div id="studentAnswerGrid" class="answer-grid"></div>
+        </div>
+      </section>
+
+      <section id="tab-results" class="tab-content">
+        <div class="card">
+          <div class="results-actions">
+            <button id="btnExportCsv" class="btn btn-primary">📥 CSV indir</button>
+            <button id="btnClearResults" class="btn btn-danger">🗑️ Sonuçları sil</button>
+          </div>
+          <p class="small-note">Sonuçlar bu cihazın tarayıcısında saklanır.</p>
+
+          <div class="table-wrapper">
+            <table id="resultsTable">
+              <thead>
+                <tr>
+                  <th>Öğrenci No</th>
+                  <th>Ad Soyad</th>
+                  <th>Puan</th>
+                  <th>D / Y / B</th>
+                  <th>Detay</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      OMR PWA · Görüntüler cihaz üzerinde işlenir; sunucuya gönderilmez.
+    </footer>
+  </div>
+
+  <div id="successPopup" class="popup-toast hidden"></div>
+
+  <div id="blockingModal" class="modal-backdrop hidden">
+    <div class="modal-box error-modal">
+      <h3>⚠️ Uyarı</h3>
+      <p id="blockingModalText">Cevap anahtarı tanımlanmadan öğrenci formu okutulamaz!</p>
+      <button id="btnCloseModal" class="btn btn-dark">Tamam, Anladım</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
