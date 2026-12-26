@@ -120,6 +120,74 @@ function perspektif(ctx, sw, sh, sPts, dw, dh) {
   }
   wCtx.putImageData(dst, 0, 0); return dst.data;
 }
+    for (let o = 0; o < 5; o++) { const f = doluluk(g, w, h, bx + o * 27, cy); if (f > hi) hi = f; if (f >= 45) mk.push({ s: opts.at(o), f }); }
+    ans.push(mk.length === 0 ? { st: "BLANK", val: "BOS", fill: hi } : mk.length === 1 ? { st: "SINGLE", val: mk.at(0).s, fill: mk.at(0).f } : { st: "DUP", val: "MUKERRER", fill: mk.at(0).f });
+  }
+  return { no, ans };
+}
+
+function dogrula(res) {
+  if (res.no.includes("?")) { $("statusLine").textContent = "Ogrenci numarasi okunuyor..."; return; }
+  const uc = $("threeStepCheck").checked, imza = JSON.stringify(res);
+  if (!uc) return bitir(res);
+  if (imza === sonImza) eslesme++; else { eslesme = 1; sonImza = imza; }
+  if (eslesme === 1 || eslesme === 2) { const b = $("stepBadge"); $("stepText").textContent = eslesme + "/3"; b.classList.remove("hidden"); setTimeout(() => b.classList.add("hidden"), 900); }
+  else if (eslesme >= 3) { eslesme = 0; sonImza = ""; bitir(res); }
+}
+
+function bitir(res) {
+  if (sekme === "tab-key") {
+    if (res.no !== "000000000") return uyari("Anahtar icin numara 000000000 olmalidir!");
+    if (res.ans.some(a => a.st === "DUP")) return uyari("Anahtarda mukerrer soru olamaz!");
+    localStorage.setItem("omr_k", JSON.stringify(res.ans)); anahtarCiz(); bilgi("Cevap anahtari kaydedildi!");
+  } else {
+    const key = JSON.parse(localStorage.getItem("omr_k") || "null");
+    if (!key) return uyari("Once cevap anahtari okutun!");
+    if (res.no === "000000000") return uyari("000000000 ogrenci numarasi olamaz!");
+    let d = 0, y = 0, b = 0, ak = 0;
+    const det = res.ans.map((a, i) => {
+      const k = key.at(i); if (!k || k.st === "BLANK") return { q: i + 1, t: "blank", l: "BOS", f: a.fill }; ak++;
+      if (a.st === "DUP") { y++; return { q: i + 1, t: "duplicate", l: "MUKERRER", f: a.fill }; }
+      if (a.st === "BLANK") { b++; return { q: i + 1, t: "blank", l: "BOS", f: a.fill }; }
+      if (a.val === k.val) { d++; return { q: i + 1, t: "correct", l: a.val, f: a.fill }; }
+      y++; return { q: i + 1, t: "wrong", l: a.val, f: a.fill };
+    });
+    const puan = ak > 0 ? Math.round((d / ak) * 100) : 0, ad = ogr[res.no] || "";
+    const kayit = { no: res.no, name: ad || "Sistemde bulunamadi", score: puan, d, y, b, det };
+    const list = JSON.parse(localStorage.getItem("omr_r") || "[]"); list.unshift(kayit); localStorage.setItem("omr_r", JSON.stringify(list)); sonIdx = 0;
+    $("manualNameBox").classList.toggle("hidden", !!ad); kartCiz(kayit); tabloCiz(); bilgi("Okuma tamamlandi: " + res.no + " - Puan: " + puan);
+  }
+}
+
+function anahtarCiz() {
+  const key = JSON.parse(localStorage.getItem("omr_k") || "null"), box = $("keySummaryBox"), g = $("keyGrid");
+  if (!key) return box.classList.add("hidden");
+  box.classList.remove("hidden"); g.innerHTML = "";
+  key.forEach((it, i) => { const div = document.createElement("div"); div.className = "q-box"; div.textContent = (i + 1) + ": " + it.val + " (%" + it.fill + ")"; g.appendChild(div); });
+}
+
+function kartCiz(k) {
+  $("lastScanCard").classList.remove("hidden"); $("scanResultSummary").textContent = k.no + " (" + k.name + ") | Puan: " + k.score + " | " + k.d + "D " + k.y + "Y " + k.b + "B";
+  const g = $("studentAnswerGrid"); g.innerHTML = "";
+  k.det.forEach(d => { const div = document.createElement("div"); div.className = "q-box " + d.t; div.textContent = d.q + ": " + d.l + " (%" + d.f + ")"; g.appendChild(div); });
+}
+
+function tabloCiz() {
+  const list = JSON.parse(localStorage.getItem("omr_r") || "[]"), tb = $("resultsBody"); tb.innerHTML = "";
+  list.forEach(r => {
+    const tr = document.createElement("tr"), c1 = document.createElement("td"), c2 = document.createElement("td"), c3 = document.createElement("td"), c4 = document.createElement("td"), c5 = document.createElement("td");
+    c1.textContent = r.no; c2.textContent = r.name; c3.textContent = r.score; c4.textContent = r.d + "/" + r.y + "/" + r.b; c5.textContent = r.det.map(x => x.q + ":" + x.l).join(" ");
+    tr.append(c1, c2, c3, c4, c5); tb.appendChild(tr);
+  });
+}
+
+function csvIndir() {
+  const list = JSON.parse(localStorage.getItem("omr_r") || "[]");
+  if (!list.length) return bilgi("Sonuc yok.");
+  const rows = list.map(r => r.no + ";" + r.name + ";" + r.score + ";" + r.d + ";" + r.y + ";" + r.b + ";" + r.det.map(x => x.q + ":" + x.l).join("|"));
+  const blob = new Blob(new Array("\uFEFFOgrenci No;Ad Soyad;Puan;Dogru;Yanlis;Bos;Detay\n" + rows.join("\n")), { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sonuclar_254442030.csv"; a.click();
+}
 
 function doluluk(g, w, h, cx, cy) {
   let k = 0, t = 0;
