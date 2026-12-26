@@ -2,8 +2,8 @@ const ogr = { "234442001": "Halil Arslan", "234442003": "Elif Karaca", "23444200
 let sekme = "tab-key", akis = null, track = null, fener = false, loopId = null, eslesme = 0, sonImza = "", uyariT = 0, sonIdx = null;
 const $ = (id) => document.getElementById(id);
 
-window.onload = function () {
-  if (window.innerWidth > 900 && navigator.maxTouchPoints === 0) { $("mobile-view").classList.add("hidden"); $("desktop-view").classList.remove("hidden"); return; }
+window.onload = () => {
+  if (window.innerWidth > 900 && !navigator.maxTouchPoints) { $("mobile-view").classList.add("hidden"); $("desktop-view").classList.remove("hidden"); return; }
   $("tab-info-text").textContent = "1. Cevap anahtarini tanimla: Formun UST KENARI kameranin SOLUNA bakmalidir. 000000000 nolu formu okutun.";
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => {
     const h = b.dataset.tab;
@@ -32,7 +32,7 @@ async function kamAcKapat() {
   const btn = $("btnToggleCamera");
   if (akis) { cancelAnimationFrame(loopId); akis.getTracks().forEach(t => t.stop()); akis = null; track = null; btn.textContent = "Kamerayi ac"; $("statusLine").textContent = "Kamera kapatildi."; return; }
   try {
-    akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     const v = $("video"); v.srcObject = akis; track = akis.getVideoTracks().at(0);
     btn.textContent = "Kamerayi kapat"; $("statusLine").textContent = "Form araniyor... Ust kenar sola bakmali.";
     v.onloadedmetadata = () => islemeBasla();
@@ -53,7 +53,7 @@ function islemeBasla() {
   function dongu(t) {
     if (!akis) return;
     loopId = requestAnimationFrame(dongu);
-    if (t - sonZ < 140 || v.readyState < 2) return;
+    if (t - sonZ < 150 || v.readyState < 2) return;
     sonZ = t;
     const w = 480, h = Math.round((v.videoHeight / v.videoWidth) * w);
     pc.width = w; pc.height = h; ov.width = w; ov.height = h;
