@@ -21,11 +21,8 @@ let adimZamanlayici = null;
 let yonUyariBitis = 0;
 let sonKayitIndex = null;
 
-document.addEventListener("DOMContentLoaded", () => {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  }
-  const mobilMi = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+window.onload = function () {
+  const mobilMi = window.innerWidth <= 900 || navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (!mobilMi) {
     document.getElementById("desktop-view").classList.remove("hidden");
     return;
@@ -34,12 +31,12 @@ document.addEventListener("DOMContentLoaded", () => {
   arayuzuBaslat();
   anahtarEkraniniGuncelle();
   sonucTablosunuGuncelle();
-});
+};
 
 function arayuzuBaslat() {
   sekmeBilgisiniYaz();
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.onclick = function () {
       const hedef = btn.dataset.tab;
       if (hedef === "tab-scan" && !anahtariGetir()) {
         hataPenceresiAc("Cevap anahtari kaydedilmeden ogrenci formu okutulamaz! Lutfen once 000000000 numarali cevap anahtarini okutun.");
@@ -58,42 +55,42 @@ function arayuzuBaslat() {
         kameraAlani.classList.remove("hidden");
         sekmeBilgisiniYaz();
       }
-    });
+    };
   });
 
-  document.getElementById("btnToggleCamera").addEventListener("click", kameraAcKapat);
-  document.getElementById("btnTorch").addEventListener("click", fenerAcKapat);
-  document.getElementById("btnDeleteKey").addEventListener("click", () => {
+  document.getElementById("btnToggleCamera").onclick = kameraAcKapat;
+  document.getElementById("btnTorch").onclick = fenerAcKapat;
+  document.getElementById("btnDeleteKey").onclick = function () {
     localStorage.removeItem(ANAHTAR_KEY);
     anahtarEkraniniGuncelle();
     bilgiMesajiGoster("Cevap anahtari silindi. Yeni anahtar okutabilirsiniz.");
-  });
+  };
 
-  document.getElementById("btnSaveManualName").addEventListener("click", () => {
+  document.getElementById("btnSaveManualName").onclick = function () {
     const girilenAd = document.getElementById("manualStudentName").value.trim();
     if (!girilenAd || sonKayitIndex === null) return;
     const sonuclar = sonuclariGetir();
-    if (sonuclar.at(sonKayitIndex)) {
-      sonuclar.at(sonKayitIndex).name = girilenAd;
+    if (sonuclar[sonKayitIndex]) {
+      sonuclar[sonKayitIndex].name = girilenAd;
       localStorage.setItem(SONUC_KEY, JSON.stringify(sonuclar));
       sonucTablosunuGuncelle();
       document.getElementById("manualNameBox").classList.add("hidden");
       bilgiMesajiGoster("Ogrenci adi kaydedildi: " + girilenAd);
     }
-  });
+  };
 
-  document.getElementById("btnExportCsv").addEventListener("click", csvIndir);
-  document.getElementById("btnClearResults").addEventListener("click", () => {
+  document.getElementById("btnExportCsv").onclick = csvIndir;
+  document.getElementById("btnClearResults").onclick = function () {
     if (confirm("Tum ogrenci sonuclari silinecek (cevap anahtari korunacaktir). Onayliyor musunuz?")) {
       localStorage.removeItem(SONUC_KEY);
       sonucTablosunuGuncelle();
       document.getElementById("lastScanCard").classList.add("hidden");
       bilgiMesajiGoster("Ogrenci sonuclari silindi.");
     }
-  });
-  document.getElementById("btnCloseModal").addEventListener("click", () => {
+  };
+  document.getElementById("btnCloseModal").onclick = function () {
     document.getElementById("blockingModal").classList.add("hidden");
-  });
+  };
 }
 
 function sekmeBilgisiniYaz() {
@@ -120,12 +117,12 @@ async function kameraAcKapat() {
     });
     const video = document.getElementById("video");
     video.srcObject = kameraAkisi;
-    videoTrack = kameraAkisi.getVideoTracks().at(0);
+    videoTrack = kameraAkisi.getVideoTracks()[0];
     btn.textContent = "Kamerayi kapat";
     document.getElementById("statusLine").textContent = "Form araniyor... Ust kenar sola bakmali.";
-    video.onloadedmetadata = () => { goruntuIslemeyiBaslat(); };
+    video.onloadedmetadata = function () { goruntuIslemeyiBaslat(); };
   } catch (err) {
-    hataPenceresiAc("Kamera izni verilmedi veya cihaz kamerasina erisilemedi: " + err.message);
+    hataPenceresiAc("Kamera izni verilmedi veya erisilemedi: " + err.message);
   }
 }
 
@@ -137,10 +134,10 @@ function kamerayiDurdur() {
 async function fenerAcKapat() {
   if (!videoTrack) { bilgiMesajiGoster("Once kamerayi acmalisiniz."); return; }
   const ozellikler = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-  if (!ozellikler.torch) { bilgiMesajiGoster("Bu cihaz veya tarayici fener kontrolunu desteklemiyor."); return; }
+  if (!ozellikler.torch) { bilgiMesajiGoster("Bu cihaz fener kontrolunu desteklemiyor."); return; }
   try {
     fenerAcik = !fenerAcik;
-    await videoTrack.applyConstraints({ advanced: new Array({ torch: fenerAcik }) });
+    await videoTrack.applyConstraints({ advanced: [{ torch: fenerAcik }] });
     document.getElementById("btnTorch").textContent = fenerAcik ? "Feneri kapat" : "Feneri ac";
   } catch (e) { bilgiMesajiGoster("Fener acilamadi."); }
 }
@@ -192,32 +189,32 @@ function siyahBeyazYap(rgba, w, h) {
   const gri = new Uint8Array(w * h);
   let toplam = 0;
   for (let i = 0, j = 0; i < rgba.length; i += 4, j++) {
-    const g = (rgba.at(i) * 77 + rgba.at(i + 1) * 150 + rgba.at(i + 2) * 29) >> 8;
-    gri.set(new Array(g), j);
+    const g = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
+    gri[j] = g;
     toplam += g;
   }
   const esik = (toplam / gri.length) * 0.72;
   const bin = new Uint8Array(w * h);
-  for (let i = 0; i < gri.length; i++) { bin.set(new Array(gri.at(i) < esik ? 1 : 0), i); }
+  for (let i = 0; i < gri.length; i++) { bin[i] = gri[i] < esik ? 1 : 0; }
   return bin;
 }
 
 function koseIsaretleriniBul(bin, w, h) {
   const ziyaret = new Uint8Array(w * h);
-  const adaylar = new Array();
+  const adaylar = [];
   const yigin = new Int32Array(w * h);
 
   for (let y = 2; y < h - 2; y++) {
     for (let x = 2; x < w - 2; x++) {
       const idx = y * w + x;
-      if (bin.at(idx) === 1 && !ziyaret.at(idx)) {
+      if (bin[idx] === 1 && !ziyaret[idx]) {
         let ust = 0;
-        yigin.set(new Array(idx), ust++);
-        ziyaret.set(new Array(1), idx);
+        yigin[ust++] = idx;
+        ziyaret[idx] = 1;
         let adet = 0, minX = x, maxX = x, minY = y, maxY = y;
 
         while (ust > 0) {
-          const aktif = yigin.at(--ust);
+          const aktif = yigin[--ust];
           const cx = aktif % w;
           const cy = (aktif - cx) / w;
           adet++;
@@ -226,11 +223,11 @@ function koseIsaretleriniBul(bin, w, h) {
           if (cy < minY) minY = cy;
           if (cy > maxY) maxY = cy;
 
-          const komsular = new Array(aktif - 1, aktif + 1, aktif - w, aktif + w);
+          const komsular = [aktif - 1, aktif + 1, aktif - w, aktif + w];
           for (let n of komsular) {
-            if (n >= 0 && n < w * h && bin.at(n) === 1 && !ziyaret.at(n)) {
-              ziyaret.set(new Array(1), n);
-              yigin.set(new Array(n), ust++);
+            if (n >= 0 && n < w * h && bin[n] === 1 && !ziyaret[n]) {
+              ziyaret[n] = 1;
+              yigin[ust++] = n;
             }
           }
         }
@@ -243,9 +240,24 @@ function koseIsaretleriniBul(bin, w, h) {
         if (bw >= 14 && bw <= 75 && oran > 0.75 && oran < 1.33 && doluluk > 0.22 && doluluk < 0.68) {
           const ortaX = Math.floor((minX + maxX) / 2);
           const ortaY = Math.floor((minY + maxY) / 2);
-          if (bin.at(ortaY * w + ortaX) === 0) {
-            const p1 = bin.at((minY + 1) * w + (minX + 1));
-            const p2 = bin.at((minY + 1) * w + (maxX - 1));
-            const p3 = bin.at((maxY - 1) * w + (minX + 1));
-            const p4 = bin.at((maxY - 1) * w + (maxX - 1));
-            const koseVurusu = p1 + p2 + p3 + p4;
+          if (bin[ortaY * w + ortaX] === 0) {
+            const p1 = bin[(minY + 1) * w + (minX + 1)];
+            const p2 = bin[(minY + 1) * w + (maxX - 1)];
+            const p3 = bin[(maxY - 1) * w + (minX + 1)];
+            const p4 = bin[(maxY - 1) * w + (maxX - 1)];
+            adaylar.push({ cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, minX, maxX, minY, maxY, daireMi: (p1 + p2 + p3 + p4) <= 1 });
+          }
+        }
+      }
+    }
+  }
+  if (adaylar.length < 4) return adaylar;
+  adaylar.sort((a, b) => (b.maxX - b.minX) - (a.maxX - a.minX));
+  return adaylar.slice(0, 4);
+}
+
+function yonKontrolEt(koseler) {
+  const daireler = koseler.filter((m) => m.daireMi);
+  if (daireler.length !== 1) return { gecerli: false };
+  const daire = daireler[0];
+  const merkezX = koseler.reduce((s, m) => s + m.cx, 0) / 4;
